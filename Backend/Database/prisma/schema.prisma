@@ -116,6 +116,7 @@ model User {
   createdProjects      Project[]            @relation("ProjectCreator")
   createdBoards        Board[]              @relation("BoardCreator")
   createdTasks         Task[]               @relation("TaskCreator")
+  createdNotes         Note[]               @relation("NoteCreator")
   assignments          TaskAssignee[]
   comments             Comment[]
   attachments          Attachment[]
@@ -192,6 +193,7 @@ model Workspace {
   activities    Activity[]
   notifications Notification[]
   outbox        OutboxEvent[]
+  notes         Note[]
 
   @@index([createdById])
 }
@@ -520,4 +522,24 @@ model Notification {
   activity  Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
 
   @@index([userId, readAt, createdAt]) // unread inbox, newest first
+}
+
+// --------------------
+// NOTES (Notion-style rich-text notes)
+// --------------------
+
+model Note {
+  id          String    @id @default(cuid())
+  workspaceId String
+  title       String    @default("Untitled")
+  content     Json?
+  createdById String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?     @relation("NoteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, archivedAt, updatedAt])
 }

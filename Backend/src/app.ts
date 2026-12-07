@@ -8,6 +8,7 @@ import projectRoutes from './modules/projects/project.routes.js';
 import boardRoutes from './modules/boards/board.routes.js';
 import columnRoutes from './modules/columns/column.routes.js';
 import taskRoutes from './modules/tasks/task.routes.js';
+import noteRoutes from './modules/notes/note.routes.js';
 
 const app: Express = express();
 
@@ -33,6 +34,7 @@ app.use('/', projectRoutes);
 app.use('/', boardRoutes);
 app.use('/', columnRoutes);
 app.use('/', taskRoutes);
+app.use('/', noteRoutes);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Synq API is running');
