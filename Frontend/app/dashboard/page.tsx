@@ -18,6 +18,7 @@ import {
   ChevronRight,
   LayoutGrid,
   FileText,
+  PenTool,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -223,6 +224,14 @@ export default function DashboardPage() {
             >
               <FileText className="h-4 w-4" />
               Notes
+            </Link>
+
+            <Link
+              href="/draw"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
+            >
+              <PenTool className="h-4 w-4" />
+              Draw
             </Link>
 
             <button

@@ -117,6 +117,7 @@ model User {
   createdBoards        Board[]              @relation("BoardCreator")
   createdTasks         Task[]               @relation("TaskCreator")
   createdNotes         Note[]               @relation("NoteCreator")
+  createdDrawings      Drawing[]            @relation("DrawingCreator")
   assignments          TaskAssignee[]
   comments             Comment[]
   attachments          Attachment[]
@@ -194,6 +195,7 @@ model Workspace {
   notifications Notification[]
   outbox        OutboxEvent[]
   notes         Note[]
+  drawings      Drawing[]
 
   @@index([createdById])
 }
@@ -540,6 +542,27 @@ model Note {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy User?     @relation("NoteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, archivedAt, updatedAt])
+}
+
+// --------------------
+// DRAWINGS (Excalidraw whiteboards)
+// --------------------
+
+model Drawing {
+  id          String    @id @default(cuid())
+  workspaceId String
+  title       String    @default("Untitled Drawing")
+  elements    Json?
+  appState    Json?
+  createdById String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?     @relation("DrawingCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, archivedAt, updatedAt])
 }

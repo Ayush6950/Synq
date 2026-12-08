@@ -157,7 +157,7 @@ export default function TiptapEditor({
         >
           <ListOrdered className="h-4 w-4" />
         </ToolbarBtn>
-        <ToolbarBtn
+        <ToolbarBtn 
           active={editor.isActive('blockquote')}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           title="Quote"

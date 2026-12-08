@@ -88,7 +88,7 @@ export const getNote = async (req: AuthenticatedRequest, res: Response): Promise
         workspaceId_userId: { workspaceId: note.workspaceId, userId },
       },
     });
-
+  
     if (!membership) {
       res.status(403).json({ error: 'Forbidden' });
       return;
