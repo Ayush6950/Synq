@@ -19,6 +19,7 @@ import {
   LayoutGrid,
   FileText,
   PenTool,
+  CalendarDays,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -216,6 +217,14 @@ export default function DashboardPage() {
             >
               <LayoutGrid className="h-4 w-4" />
               Projects
+            </Link>
+
+            <Link
+              href="/planner"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
+            >
+              <CalendarDays className="h-4 w-4" />
+              Planner
             </Link>
 
             <Link
