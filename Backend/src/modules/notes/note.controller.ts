@@ -10,11 +10,20 @@ import type { AuthenticatedRequest } from '../../middleware/auth.js';
 export const listNotes = async (req: WorkspaceRequest, res: Response): Promise<void> => {
   try {
     const workspaceId = req.params.workspaceId as string;
+    const projectId =
+      typeof req.query.projectId === 'string' && req.query.projectId
+        ? req.query.projectId
+        : undefined;
 
     const notes = await prisma.note.findMany({
-      where: { workspaceId, archivedAt: null },
+      where: {
+        workspaceId,
+        archivedAt: null,
+        ...(projectId ? { projectId } : { projectId: null }),
+      },
       select: {
         id: true,
+        projectId: true,
         title: true,
         content: true,
         createdAt: true,
@@ -41,11 +50,25 @@ export const createNote = async (req: WorkspaceRequest, res: Response): Promise<
   try {
     const workspaceId = req.params.workspaceId as string;
     const userId = req.user!.userId;
-    const { title = 'Untitled', content = null } = req.body;
+    const { title = 'Untitled', content = null, projectId } = req.body;
+
+    let validProjectId: string | null = null;
+    if (typeof projectId === 'string' && projectId.trim()) {
+      const project = await prisma.project.findFirst({
+        where: { id: projectId.trim(), workspaceId, archivedAt: null },
+        select: { id: true },
+      });
+      if (!project) {
+        res.status(404).json({ error: 'Project not found in this workspace' });
+        return;
+      }
+      validProjectId = project.id;
+    }
 
     const note = await prisma.note.create({
       data: {
         workspaceId,
+        projectId: validProjectId,
         title: typeof title === 'string' && title.trim() ? title.trim() : 'Untitled',
         content,
         createdById: userId,

@@ -8,7 +8,6 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../src/lib/api';
 import type { Project } from '../../src/types';
-import TeamMembersModal from '../../src/components/TeamMembersModal';
 import {
   FolderKanban,
   Plus,
@@ -28,7 +27,6 @@ export default function DashboardPage() {
   const queryClient = useQueryClient();
 
   const [showNewProject, setShowNewProject] = useState(false);
-  const [showTeamModal, setShowTeamModal] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectKey, setProjectKey] = useState('');
   const [projectError, setProjectError] = useState('');
@@ -54,7 +52,7 @@ export default function DashboardPage() {
       if (!activeWorkspace?.id) return [];
 
       const res = await api.get(
-        `/workspaces/${activeWorkspace.id}/projects`
+        `/workspaces/${activeWorkspace.id}/projects?teamspace=false`
       );
 
       return res.data?.projects ?? [];
@@ -243,13 +241,13 @@ export default function DashboardPage() {
               Draw
             </Link>
 
-            <button
-              onClick={() => setShowTeamModal(true)}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
+            <Link
+              href="/teamspace"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
             >
               <Users className="h-4 w-4" />
-              Team Members
-            </button>
+              Teamspace
+            </Link>
 
             <button
               onClick={() => alert('Settings modal coming next!')}
@@ -466,14 +464,6 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
-
-      {showTeamModal && activeWorkspace && (
-        <TeamMembersModal
-          workspace={activeWorkspace}
-          currentUserId={user.id}
-          onClose={() => setShowTeamModal(false)}
-        />
-      )}
     </div>
   );
 }

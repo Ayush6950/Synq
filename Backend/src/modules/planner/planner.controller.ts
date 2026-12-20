@@ -31,6 +31,8 @@ export const getPlannerData = async (req: PlannerRequest, res: Response): Promis
   try {
     const range = parseRange(req.query.from, req.query.to);
     const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : '';
+    const projectId =
+      typeof req.query.projectId === 'string' && req.query.projectId ? req.query.projectId : undefined;
     if (!range || !workspaceId) {
       res.status(400).json({ error: 'A workspaceId and valid from/to range of 100 days or less are required' });
       return;
@@ -51,6 +53,7 @@ export const getPlannerData = async (req: PlannerRequest, res: Response): Promis
       prisma.task.findMany({
         where: {
           workspaceId,
+          ...(projectId ? { projectId } : {}),
           archivedAt: null,
           board: {
             archivedAt: null,
@@ -79,6 +82,7 @@ export const getPlannerData = async (req: PlannerRequest, res: Response): Promis
       prisma.task.findMany({
         where: {
           workspaceId,
+          ...(projectId ? { projectId } : {}),
           archivedAt: null,
           startDate: null,
           dueDate: null,

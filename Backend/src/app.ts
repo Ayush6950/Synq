@@ -10,6 +10,7 @@ import columnRoutes from './modules/columns/column.routes.js';
 import taskRoutes from './modules/tasks/task.routes.js';
 import noteRoutes from './modules/notes/note.routes.js';
 import drawingRoutes from './modules/drawings/drawing.routes.js';
+import chatRoutes from './modules/chat/chat.routes.js';
 import plannerRoutes from './modules/planner/planner.routes.js';
 
 const app: Express = express();
@@ -38,6 +39,7 @@ app.use('/', columnRoutes);
 app.use('/', taskRoutes);
 app.use('/', noteRoutes);
 app.use('/', drawingRoutes);
+app.use('/', chatRoutes);
 app.use('/planner', plannerRoutes);
 
 app.get('/', (req: Request, res: Response) => {

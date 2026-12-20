@@ -9,11 +9,15 @@ import type { WorkspaceRequest } from '../../middleware/rbac.js';
 export const listProjects = async (req: WorkspaceRequest, res: Response): Promise<void> => {
   try {
     const workspaceId = req.params.workspaceId as string;
+    const teamspaceParam = req.query.teamspace;
+    const isTeamspace =
+      teamspaceParam === 'true' ? true : teamspaceParam === 'false' ? false : undefined;
 
     const projects = await prisma.project.findMany({
       where: {
         workspaceId,
         archivedAt: null,
+        ...(isTeamspace !== undefined ? { isTeamspace } : {}),
       },
       include: {
         createdBy: {
@@ -35,6 +39,7 @@ export const listProjects = async (req: WorkspaceRequest, res: Response): Promis
         key: p.key,
         name: p.name,
         description: p.description,
+        isTeamspace: p.isTeamspace,
         taskCount: p._count.tasks,
         boardCount: p._count.boards,
         createdBy: p.createdBy,
@@ -55,7 +60,7 @@ export const createProject = async (req: WorkspaceRequest, res: Response): Promi
   try {
     const workspaceId = req.params.workspaceId as string;
     const userId = req.user!.userId;
-    const { name, key, description } = req.body;
+    const { name, key, description, isTeamspace = false } = req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ error: 'Project name is required' });
@@ -91,6 +96,7 @@ export const createProject = async (req: WorkspaceRequest, res: Response): Promi
         name: name.trim(),
         key: cleanKey,
         description: description?.trim() || null,
+        isTeamspace: Boolean(isTeamspace),
         createdById: userId,
       },
     });
@@ -102,6 +108,7 @@ export const createProject = async (req: WorkspaceRequest, res: Response): Promi
         key: project.key,
         name: project.name,
         description: project.description,
+        isTeamspace: project.isTeamspace,
         createdAt: project.createdAt,
       },
     });

@@ -118,6 +118,8 @@ model User {
   createdTasks         Task[]               @relation("TaskCreator")
   createdNotes         Note[]               @relation("NoteCreator")
   createdDrawings      Drawing[]            @relation("DrawingCreator")
+  createdChannels      Channel[]            @relation("ChannelCreator")
+  channelMessages      ChannelMessage[]     @relation("ChannelMessageAuthor")
   plannerEvents        PlannerEvent[]
   googleCalendar       GoogleCalendarConnection?
   googleOAuthStates    GoogleOAuthState[]
@@ -200,6 +202,8 @@ model Workspace {
   outbox        OutboxEvent[]
   notes         Note[]
   drawings      Drawing[]
+  channels      Channel[]
+  channelMsgs   ChannelMessage[]
 
   @@index([createdById])
 }
@@ -246,6 +250,7 @@ model Project {
   key         String // short prefix for task ids, e.g. "SYN" → SYN-42
   name        String
   description String?
+  isTeamspace Boolean   @default(false)
   taskSeq     Int       @default(0) // atomic counter for Task.number
   createdById String?
   archivedAt  DateTime?
@@ -256,9 +261,10 @@ model Project {
   createdBy User?     @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: SetNull)
   boards    Board[]
   tasks     Task[]
+  notes     Note[]
 
   @@unique([workspaceId, key])
-  @@index([workspaceId, archivedAt, createdAt])
+  @@index([workspaceId, isTeamspace, archivedAt, createdAt])
 }
 
 // --------------------
@@ -538,6 +544,7 @@ model Notification {
 model Note {
   id          String    @id @default(cuid())
   workspaceId String
+  projectId   String?
   title       String    @default("Untitled")
   content     Json?
   createdById String?
@@ -546,9 +553,11 @@ model Note {
   updatedAt   DateTime  @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
   createdBy User?     @relation("NoteCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, archivedAt, updatedAt])
+  @@index([projectId, archivedAt, updatedAt])
 }
 
 // --------------------
@@ -635,4 +644,44 @@ model GoogleTaskSync {
   @@unique([userId, taskId])
   @@unique([userId, googleEventId])
   @@index([taskId])
+}
+
+// --------------------
+// TEAMSPACE COMMUNICATION (Discord-style Chat Channels)
+// --------------------
+
+model Channel {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  description String?
+  createdById String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  messages  ChannelMessage[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId, archivedAt])
+}
+
+model ChannelMessage {
+  id          String    @id @default(cuid())
+  workspaceId String
+  channelId   String
+  authorId    String?
+  content     String
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author    User?     @relation("ChannelMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([channelId, createdAt])
+  @@index([workspaceId])
 }
