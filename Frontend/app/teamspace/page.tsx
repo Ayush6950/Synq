@@ -18,8 +18,11 @@ import {
   FileText,
   Folder,
   FolderKanban,
+  Hash,
+  LayoutDashboard,
   Loader2,
   Mail,
+  MessageSquare,
   Plus,
   Search,
   Send,
@@ -28,6 +31,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Volume2,
 } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import api from '../../src/lib/api';
@@ -58,6 +62,12 @@ interface PlannerTask {
 }
 
 type ProjectTab = 'kanban' | 'notes' | 'planner';
+type SidebarSection =
+  | 'overview'
+  | 'chat-channels'
+  | 'chat-voice'
+  | 'planner'
+  | 'notes';
 
 export default function TeamspacePage() {
   const router = useRouter();
@@ -93,6 +103,7 @@ export default function TeamspacePage() {
   const [projectError, setProjectError] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectTab>('planner');
+  const [sidebarSection, setSidebarSection] = useState<SidebarSection>('overview');
 
   // Board creation inside project
   const [newBoardName, setNewBoardName] = useState('');
@@ -197,7 +208,7 @@ export default function TeamspacePage() {
       );
       return res.data.notes || [];
     },
-    enabled: !!activeWorkspace?.id && !!activeProject?.id && activeTab === 'notes',
+    enabled: !!activeWorkspace?.id && !!activeProject?.id && (activeTab === 'notes' || sidebarSection === 'notes'),
   });
 
   const activeNote = notes.find((n) => n.id === selectedNoteId) || notes[0] || null;
@@ -226,7 +237,7 @@ export default function TeamspacePage() {
       );
       return res.data;
     },
-    enabled: !!activeWorkspace?.id && !!activeProject?.id && activeTab === 'planner',
+    enabled: !!activeWorkspace?.id && !!activeProject?.id && (activeTab === 'planner' || sidebarSection === 'planner'),
   });
 
   // Mutations
@@ -497,8 +508,134 @@ export default function TeamspacePage() {
         </div>
       )}
 
-      {/* Main Grid */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 max-w-[1400px] w-full mx-auto items-start">
+      {/* Body with Teamspace Sidebar */}
+      <div className="flex-1 flex min-h-0">
+        {/* Left Teamspace Sidebar */}
+        <aside className="w-60 shrink-0 border-r border-indigo-500/10 bg-[#0c0e1e]/90 p-4 hidden md:flex flex-col justify-between">
+          <div className="space-y-6">
+            <div>
+              <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-300/80">
+                Teamspace
+              </div>
+
+              <nav className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setSidebarSection('overview')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                    sidebarSection === 'overview'
+                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                  }`}
+                >
+                  <LayoutDashboard className="h-4 w-4 text-indigo-400" />
+                  Overview
+                </button>
+
+                {/* Chat Tree */}
+                <div className="pt-2">
+                  <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-300">
+                    <MessageSquare className="h-4 w-4 text-indigo-400" />
+                    Chat
+                  </div>
+                  <div className="ml-4 pl-3 border-l border-indigo-500/20 space-y-1 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => setSidebarSection('chat-channels')}
+                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                        sidebarSection === 'chat-channels'
+                          ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/30'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <Hash className="h-3.5 w-3.5 text-indigo-400" />
+                      Channels
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSidebarSection('chat-voice')}
+                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                        sidebarSection === 'chat-voice'
+                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+                      Voice
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSidebarSection('planner');
+                    setActiveTab('planner');
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                    sidebarSection === 'planner'
+                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                  }`}
+                >
+                  <CalendarDays className="h-4 w-4 text-indigo-400" />
+                  Planner
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSidebarSection('notes');
+                    setActiveTab('notes');
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                    sidebarSection === 'notes'
+                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                  }`}
+                >
+                  <FileText className="h-4 w-4 text-indigo-400" />
+                  Notes
+                </button>
+              </nav>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#13162b] border border-indigo-500/15 p-3 text-[11px] text-slate-400">
+            <div className="font-semibold text-white truncate">{activeWorkspace?.name}</div>
+            <div className="mt-0.5">{members.length} teamspace members</div>
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0 p-6 overflow-y-auto">
+          {/* Mobile Section Switcher */}
+          <div className="flex md:hidden flex-wrap gap-1.5 mb-4">
+            {(
+              [
+                ['overview', 'Overview'],
+                ['chat-channels', 'Channels'],
+                ['chat-voice', 'Voice'],
+                ['planner', 'Planner'],
+                ['notes', 'Notes'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setSidebarSection(key)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                  sidebarSection === key
+                    ? 'bg-indigo-500/20 border-indigo-500/40 text-white'
+                    : 'bg-[#13162b] border-indigo-500/15 text-slate-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {sidebarSection === 'overview' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-[1300px] mx-auto items-start">
         {/* Left Column: Invite Members + Teamspace Members */}
         <section className="lg:col-span-4 space-y-5">
           {/* Invite Members Card */}
@@ -1133,15 +1270,196 @@ export default function TeamspacePage() {
               )}
             </div>
           )}
-
-          {/* Communication -> Chat (Socket.io) */}
-          {activeWorkspace && (
-            <TeamspaceChat
-              workspaceId={activeWorkspace.id}
-              currentUser={{ id: user.id, name: user.name }}
-            />
-          )}
         </section>
+      </div>
+          )}
+
+          {(sidebarSection === 'chat-channels' || sidebarSection === 'chat-voice') &&
+            activeWorkspace && (
+              <div className="max-w-[1200px] mx-auto space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-white">
+                      {sidebarSection === 'chat-voice'
+                        ? 'Teamspace Voice Channels'
+                        : 'Teamspace Chat & Channels'}
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      {sidebarSection === 'chat-voice'
+                        ? 'Click Voice Lounge or Standup Room in the sidebar to start a live WebRTC call.'
+                        : 'Real-time channels, direct messages, threads, reactions, and file sharing.'}
+                    </p>
+                  </div>
+                </div>
+                <TeamspaceChat
+                  workspaceId={activeWorkspace.id}
+                  currentUser={{ id: user.id, name: user.name }}
+                  members={members}
+                />
+              </div>
+            )}
+
+          {(sidebarSection === 'planner' || sidebarSection === 'notes') && (
+            <div className="max-w-[1100px] mx-auto space-y-5">
+              {/* Project Selector */}
+              <div className="rounded-2xl bg-[#111326] border border-indigo-500/15 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    Project:
+                  </span>
+                  {projects.map((proj) => (
+                    <button
+                      key={proj.id}
+                      onClick={() => {
+                        setSelectedProjectId(proj.id);
+                        setSelectedNoteId(null);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                        activeProject?.id === proj.id
+                          ? 'bg-indigo-500 border-indigo-300/40 text-white'
+                          : 'bg-[#0d1022] border-indigo-500/15 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {proj.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {!activeProject ? (
+                <div className="rounded-2xl border border-dashed border-indigo-500/20 p-10 text-center text-xs text-slate-400">
+                  Create a project in Overview first to use Teamspace{' '}
+                  {sidebarSection === 'planner' ? 'Planner' : 'Notes'}.
+                </div>
+              ) : sidebarSection === 'planner' ? (
+                <div className="rounded-2xl bg-[#111326] border border-indigo-500/15 p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4 text-indigo-400" />
+                      {activeProject.name} — Project Planner
+                    </h2>
+                    <Link
+                      href="/planner"
+                      className="flex items-center gap-1.5 rounded-xl bg-[#161a36] border border-indigo-500/25 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20"
+                    >
+                      Open Full Calendar
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-2xl bg-[#161932]/90 border border-indigo-500/15 p-5 space-y-2.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                        SCHEDULED ({scheduledTasks.length})
+                      </h3>
+                      {scheduledTasks.length === 0 ? (
+                        <p className="text-xs text-slate-400">No scheduled tasks yet.</p>
+                      ) : (
+                        scheduledTasks.map((t) => (
+                          <div
+                            key={t.id}
+                            className="rounded-xl bg-[#0d1022] border border-indigo-500/15 px-3 py-2 text-xs text-white"
+                          >
+                            <span className="font-mono text-indigo-400 mr-1.5">
+                              {activeProject.key}-{t.number}
+                            </span>
+                            {t.title}
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl bg-[#161932]/90 border border-indigo-500/15 p-5 space-y-2.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                        UNSCHEDULED ({unscheduledTasks.length})
+                      </h3>
+                      {unscheduledTasks.length === 0 ? (
+                        <p className="text-xs text-slate-400">All tasks are scheduled!</p>
+                      ) : (
+                        unscheduledTasks.map((t) => (
+                          <div
+                            key={t.id}
+                            className="rounded-xl bg-[#0d1022] border border-indigo-500/15 px-3 py-2 text-xs text-white"
+                          >
+                            <span className="font-mono text-indigo-400 mr-1.5">
+                              {activeProject.key}-{t.number}
+                            </span>
+                            {t.title}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-[#111326] border border-indigo-500/15 p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {notes.map((n) => (
+                        <button
+                          key={n.id}
+                          onClick={() => {
+                            setSelectedNoteId(n.id);
+                            setNoteTitle(n.title);
+                            setNoteSaveStatus('idle');
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                            activeNote?.id === n.id
+                              ? 'bg-indigo-500/20 border-indigo-400/40 text-indigo-200'
+                              : 'bg-[#0d1022] border-indigo-500/15 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {n.title || 'Untitled'}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => createNoteMutation.mutate()}
+                        disabled={createNoteMutation.isPending}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-500 text-xs font-semibold text-white hover:bg-indigo-400"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        New Note
+                      </button>
+                    </div>
+                    <div className="text-xs">
+                      {noteSaveStatus === 'saving' && (
+                        <span className="text-slate-400">Saving...</span>
+                      )}
+                      {noteSaveStatus === 'saved' && (
+                        <span className="text-emerald-400">Saved</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeNote ? (
+                    <div className="rounded-xl bg-[#0d1022] border border-indigo-500/15 p-5">
+                      <input
+                        type="text"
+                        value={noteTitle}
+                        placeholder="Note title..."
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setNoteTitle(v);
+                          scheduleNoteAutoSave(activeNote.id, { title: v });
+                        }}
+                        className="w-full bg-transparent text-2xl font-bold text-white placeholder-slate-600 focus:outline-none mb-4"
+                      />
+                      <TiptapEditor
+                        noteId={activeNote.id}
+                        initialContent={activeNote.content}
+                        onChange={(content) => scheduleNoteAutoSave(activeNote.id, { content })}
+                      />
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-indigo-500/20 p-8 text-center text-xs text-slate-400">
+                      No notes yet for {activeProject.name}. Click &quot;New Note&quot; to start.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

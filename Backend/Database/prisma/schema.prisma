@@ -119,7 +119,9 @@ model User {
   createdNotes         Note[]               @relation("NoteCreator")
   createdDrawings      Drawing[]            @relation("DrawingCreator")
   createdChannels      Channel[]            @relation("ChannelCreator")
+  channelMemberships   ChannelMember[]
   channelMessages      ChannelMessage[]     @relation("ChannelMessageAuthor")
+  messageReactions     MessageReaction[]
   plannerEvents        PlannerEvent[]
   googleCalendar       GoogleCalendarConnection?
   googleOAuthStates    GoogleOAuthState[]
@@ -547,6 +549,8 @@ model Note {
   projectId   String?
   title       String    @default("Untitled")
   content     Json?
+  shareToken  String?
+  shareRole   String    @default("VIEW") // "VIEW" | "EDIT"
   createdById String?
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
@@ -558,6 +562,7 @@ model Note {
 
   @@index([workspaceId, archivedAt, updatedAt])
   @@index([projectId, archivedAt, updatedAt])
+  @@index([shareToken])
 }
 
 // --------------------
@@ -570,6 +575,8 @@ model Drawing {
   title       String    @default("Untitled Drawing")
   elements    Json?
   appState    Json?
+  shareToken  String?
+  shareRole   String    @default("VIEW") // "VIEW" | "EDIT"
   createdById String?
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
@@ -579,6 +586,7 @@ model Drawing {
   createdBy User?     @relation("DrawingCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, archivedAt, updatedAt])
+  @@index([shareToken])
 }
 
 // --------------------
@@ -655,6 +663,8 @@ model Channel {
   workspaceId String
   name        String
   description String?
+  isDirect    Boolean   @default(false)
+  dmKey       String?
   createdById String?
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
@@ -662,26 +672,74 @@ model Channel {
 
   workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy User?            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members   ChannelMember[]
   messages  ChannelMessage[]
 
   @@unique([workspaceId, name])
-  @@index([workspaceId, archivedAt])
+  @@index([workspaceId, dmKey])
+  @@index([workspaceId, isDirect, archivedAt])
+}
+
+model ChannelMember {
+  channelId String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
 }
 
 model ChannelMessage {
   id          String    @id @default(cuid())
   workspaceId String
   channelId   String
+  parentId    String?
   authorId    String?
   content     String
   deletedAt   DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  author    User?     @relation("ChannelMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel     Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  parent      ChannelMessage?     @relation("ThreadReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     ChannelMessage[]    @relation("ThreadReplies")
+  author      User?               @relation("ChannelMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  reactions   MessageReaction[]
+  attachments MessageAttachment[]
 
   @@index([channelId, createdAt])
+  @@index([parentId, createdAt])
   @@index([workspaceId])
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}
+
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  url       String
+  createdAt DateTime @default(now())
+
+  message ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }

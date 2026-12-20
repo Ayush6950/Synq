@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../src/context/AuthContext';
 import api from '../../src/lib/api';
 import TiptapEditor from '../../src/components/TiptapEditor';
+import ShareLinkModal from '../../src/components/ShareLinkModal';
 import {
   ArrowLeft,
   Plus,
@@ -15,12 +16,15 @@ import {
   Check,
   Loader2,
   AlertCircle,
+  Link2,
 } from 'lucide-react';
 
 interface NoteItem {
   id: string;
   title: string;
   content: unknown;
+  shareToken?: string | null;
+  shareRole?: string | null;
   updatedAt: string;
 }
 
@@ -32,6 +36,7 @@ export default function NotesPage() {
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [showShareModal, setShowShareModal] = useState(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: notes = [], isLoading: notesLoading } = useQuery<NoteItem[]>({
@@ -184,26 +189,37 @@ export default function NotesPage() {
       <main className="flex-1 overflow-y-auto">
         {activeNote ? (
           <div className="max-w-3xl mx-auto px-8 py-10">
-            {/* Auto-save indicator */}
-            <div className="flex items-center justify-end h-6 mb-4 text-xs">
-              {saveStatus === 'saving' && (
-                <span className="flex items-center gap-1.5 text-slate-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Saving...
-                </span>
-              )}
-              {saveStatus === 'saved' && (
-                <span className="flex items-center gap-1.5 text-emerald-400">
-                  <Check className="h-3.5 w-3.5" />
-                  Saved
-                </span>
-              )}
-              {saveStatus === 'error' && (
-                <span className="flex items-center gap-1.5 text-rose-400">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Failed to save
-                </span>
-              )}
+            {/* Auto-save indicator & Share button */}
+            <div className="flex items-center justify-between h-8 mb-4 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(true)}
+                className="flex items-center gap-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/30 transition"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                {activeNote.shareToken ? 'Collaboration Link Active' : 'Share / Collaborate'}
+              </button>
+
+              <div className="flex items-center">
+                {saveStatus === 'saving' && (
+                  <span className="flex items-center gap-1.5 text-slate-400">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Saving...
+                  </span>
+                )}
+                {saveStatus === 'saved' && (
+                  <span className="flex items-center gap-1.5 text-emerald-400">
+                    <Check className="h-3.5 w-3.5" />
+                    Saved
+                  </span>
+                )}
+                {saveStatus === 'error' && (
+                  <span className="flex items-center gap-1.5 text-rose-400">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    Failed to save
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Editable Title */}
@@ -243,6 +259,20 @@ export default function NotesPage() {
           </div>
         )}
       </main>
+
+      {showShareModal && activeNote && (
+        <ShareLinkModal
+          resourceType="note"
+          resourceId={activeNote.id}
+          resourceTitle={activeNote.title || 'Untitled'}
+          initialShareToken={activeNote.shareToken}
+          initialShareRole={activeNote.shareRole}
+          onUpdated={() => {
+            queryClient.invalidateQueries({ queryKey: ['notes', activeWorkspace?.id] });
+          }}
+          onClose={() => setShowShareModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -7,23 +7,17 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../src/context/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../src/lib/api';
+import axios from 'axios';
 import type { Project } from '../../src/types';
 import {
   FolderKanban,
   Plus,
-  Users,
-  Settings,
-  LogOut,
   ChevronRight,
-  LayoutGrid,
-  FileText,
-  PenTool,
-  CalendarDays,
 } from 'lucide-react';
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, activeWorkspace, logout, isLoading } = useAuth();
+  const { user, activeWorkspace, isLoading } = useAuth();
   const queryClient = useQueryClient();
 
   const [showNewProject, setShowNewProject] = useState(false);
@@ -87,11 +81,18 @@ export default function DashboardPage() {
     },
 
     onError: (error: unknown) => {
-      setProjectError(
-        error?.response?.data?.message ||
-        error?.message ||
-        'Failed to create project.'
-      );
+      if (axios.isAxiosError(error)) {
+        setProjectError(
+          error.response?.data?.error ||
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to create project.'
+        );
+      } else if (error instanceof Error) {
+        setProjectError(error.message);
+      } else {
+        setProjectError('Failed to create project.');
+      }
     },
   });
 
@@ -184,112 +185,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-white">
-
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-slate-800/80 bg-slate-900/50 flex flex-col justify-between p-4">
-
-        <div>
-          {/* Workspace */}
-          <div className="flex items-center gap-3 px-2 py-3 mb-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold text-lg shadow-md shadow-indigo-600/30">
-              S
-            </div>
-
-            <div>
-              <div className="font-semibold text-sm text-white leading-tight">
-                {activeWorkspace?.name || 'Workspace'}
-              </div>
-
-              <div className="text-[11px] text-slate-400 capitalize">
-                {activeWorkspace?.role?.toLowerCase() || 'member'}
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="space-y-1">
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-600/10 text-indigo-400 text-sm font-medium"
-            >
-              <LayoutGrid className="h-4 w-4" />
-              Projects
-            </Link>
-
-            <Link
-              href="/planner"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
-            >
-              <CalendarDays className="h-4 w-4" />
-              Planner
-            </Link>
-
-            <Link
-              href="/notes"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
-            >
-              <FileText className="h-4 w-4" />
-              Notes
-            </Link>
-
-            <Link
-              href="/draw"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
-            >
-              <PenTool className="h-4 w-4" />
-              Draw
-            </Link>
-
-            <Link
-              href="/teamspace"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
-            >
-              <Users className="h-4 w-4" />
-              Teamspace
-            </Link>
-
-            <button
-              onClick={() => alert('Settings modal coming next!')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-sm font-medium transition"
-            >
-              <Settings className="h-4 w-4" />
-              Settings
-            </button>
-          </nav>
-        </div>
-
-        {/* User Profile & Logout */}
-        <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between px-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-full bg-indigo-900/50 border border-indigo-500/30 flex items-center justify-center text-xs font-semibold text-indigo-200">
-              {user.name?.slice(0, 2).toUpperCase() || 'U'}
-            </div>
-
-            <div className="text-xs min-w-0">
-              <div className="font-medium text-slate-200 truncate max-w-[110px]">
-                {user.name}
-              </div>
-
-              <div className="text-slate-500 truncate max-w-[110px]">
-                {user.email}
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={logout}
-            title="Sign out"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/50 transition"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-5xl mx-auto">
+    <main className="min-h-screen bg-slate-950 text-white p-8">
+      <div className="max-w-5xl mx-auto">
 
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
@@ -464,6 +361,5 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
-    </div>
   );
 }

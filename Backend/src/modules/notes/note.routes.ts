@@ -7,9 +7,17 @@ import {
   getNote,
   updateNote,
   archiveNote,
+  shareNote,
+  revokeNoteShare,
+  getSharedNote,
+  updateSharedNote,
 } from './note.controller.js';
 
 const router = Router();
+
+// Public collaboration link routes
+router.get('/notes/shared/:token', getSharedNote);
+router.patch('/notes/shared/:token', updateSharedNote);
 
 router.use(authenticateToken);
 
@@ -19,5 +27,7 @@ router.post('/workspaces/:workspaceId/notes', requireWorkspaceRole('MEMBER'), cr
 router.get('/notes/:id', getNote);
 router.patch('/notes/:id', updateNote);
 router.delete('/notes/:id', archiveNote);
+router.post('/notes/:id/share', shareNote);
+router.delete('/notes/:id/share', revokeNoteShare);
 
 export default router;

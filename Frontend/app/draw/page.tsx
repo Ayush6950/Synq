@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../src/context/AuthContext';
 import api from '../../src/lib/api';
 import ExcalidrawCanvas from '../../src/components/ExcalidrawCanvas';
+import ShareLinkModal from '../../src/components/ShareLinkModal';
 import {
   ArrowLeft,
   Plus,
@@ -15,6 +16,7 @@ import {
   Check,
   Loader2,
   AlertCircle,
+  Link2,
 } from 'lucide-react';
 
 interface DrawingItem {
@@ -22,6 +24,8 @@ interface DrawingItem {
   title: string;
   elements: unknown;
   appState: unknown;
+  shareToken?: string | null;
+  shareRole?: string | null;
   updatedAt: string;
 }
 
@@ -33,6 +37,7 @@ export default function DrawPage() {
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [showShareModal, setShowShareModal] = useState(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: drawings = [], isLoading: drawingsLoading } = useQuery<DrawingItem[]>({
@@ -202,7 +207,7 @@ export default function DrawPage() {
                 className="bg-transparent text-sm font-semibold text-white placeholder-slate-500 focus:outline-none w-72"
               />
 
-              <div className="text-xs">
+              <div className="flex items-center gap-3 text-xs">
                 {saveStatus === 'saving' && (
                   <span className="flex items-center gap-1.5 text-slate-400">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -221,6 +226,15 @@ export default function DrawPage() {
                     Failed to save
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowShareModal(true)}
+                  className="flex items-center gap-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/30 transition"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  {activeDrawing.shareToken ? 'Link Active' : 'Share / Collaborate'}
+                </button>
               </div>
             </header>
 
@@ -252,6 +266,20 @@ export default function DrawPage() {
           </div>
         )}
       </main>
+
+      {showShareModal && activeDrawing && (
+        <ShareLinkModal
+          resourceType="draw"
+          resourceId={activeDrawing.id}
+          resourceTitle={activeDrawing.title || 'Untitled Drawing'}
+          initialShareToken={activeDrawing.shareToken}
+          initialShareRole={activeDrawing.shareRole}
+          onUpdated={() => {
+            queryClient.invalidateQueries({ queryKey: ['drawings', activeWorkspace?.id] });
+          }}
+          onClose={() => setShowShareModal(false)}
+        />
+      )}
     </div>
   );
 }
