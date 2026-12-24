@@ -403,73 +403,93 @@ export default function TeamspacePage() {
   return (
     <div className="min-h-screen bg-[#090b18] text-slate-100 flex flex-col">
       {/* Top Bar */}
-      <header className="h-16 border-b border-indigo-500/10 bg-[#0d1022]/90 px-6 flex items-center justify-between gap-4 backdrop-blur-md sticky top-0 z-30">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition shrink-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </Link>
-
-          {/* Search Bar with Ctrl + K */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search teams, projects..."
-              className="w-full rounded-xl bg-[#13162b] border border-indigo-500/15 pl-10 pr-16 py-2 text-xs text-white placeholder-slate-400 focus:border-indigo-500/60 focus:outline-none transition"
-            />
-            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md bg-slate-800/80 border border-slate-700/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
-              Ctrl + K
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowNewSpace((v) => !v)}
-            className="hidden sm:flex items-center gap-1.5 rounded-xl bg-[#151933] border border-indigo-500/20 px-3 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-600/20 transition"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            New Space
-          </button>
-
-          <Link
-            href="/planner"
-            title="Planner & Notifications"
-            className="relative p-2 rounded-xl bg-[#13162b] border border-indigo-500/15 text-slate-300 hover:text-white transition"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
-          </Link>
-
-          {/* Workspace Switcher Pill */}
-          <div className="flex items-center gap-2 rounded-xl bg-[#13162b] border border-indigo-500/20 px-2.5 py-1.5">
-            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-[11px] font-bold text-white">
-              {(activeWorkspace?.name || user.name).slice(0, 1).toUpperCase()}
+      <header className="border-b border-slate-800 bg-slate-900/70 px-4 sm:px-6 py-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 shrink-0">
+              <Users className="h-4 w-4" />
             </div>
-            <select
-              value={activeWorkspace?.id || ''}
-              onChange={(e) => {
-                const ws = workspaces.find((w) => w.id === e.target.value);
-                if (ws) setActiveWorkspace(ws);
-              }}
-              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer pr-1"
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-semibold text-white truncate">
+                  {activeWorkspace?.name || 'Teamspace'}
+                </h1>
+                <span className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-300">
+                  {myRole}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                {members.length} {members.length === 1 ? 'member' : 'members'} · {projects.length}{' '}
+                {projects.length === 1 ? 'project' : 'projects'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+            <div className="relative w-full sm:w-64">
+              <label htmlFor="teamspace-search" className="sr-only">
+                Search members and projects
+              </label>
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="teamspace-search"
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search members, projects..."
+                className="w-full min-h-[36px] rounded-xl bg-slate-950 border border-slate-800 pl-9 pr-14 py-1.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
+              />
+              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[11px] font-mono text-slate-400">
+                Ctrl+K
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowNewSpace((v) => !v)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id} className="bg-slate-900 text-white">
-                  {ws.name} ({ws.role || ws.myRole || 'MEMBER'})
-                </option>
-              ))}
-            </select>
+              <Plus className="h-3.5 w-3.5" />
+              New Teamspace
+            </button>
           </div>
         </div>
+
+        {/* Teamspace Section Tabs */}
+        <nav aria-label="Teamspace sections" className="flex flex-wrap items-center gap-1.5 pt-1">
+          {(
+            [
+              { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+              { key: 'chat-channels', label: 'Chat Channels', icon: Hash },
+              { key: 'chat-voice', label: 'Voice', icon: Volume2 },
+              { key: 'planner', label: 'Planner', icon: CalendarDays },
+              { key: 'notes', label: 'Notes', icon: FileText },
+            ] as const
+          ).map(({ key, label, icon: Icon }) => {
+            const isActive = sidebarSection === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setSidebarSection(key);
+                  if (key === 'planner') setActiveTab('planner');
+                  if (key === 'notes') setActiveTab('notes');
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`inline-flex min-h-[36px] items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  isActive
+                    ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Create Teamspace Inline Bar */}
@@ -508,150 +528,23 @@ export default function TeamspacePage() {
         </div>
       )}
 
-      {/* Body with Teamspace Sidebar */}
-      <div className="flex-1 flex min-h-0">
-        {/* Left Teamspace Sidebar */}
-        <aside className="w-60 shrink-0 border-r border-indigo-500/10 bg-[#0c0e1e]/90 p-4 hidden md:flex flex-col justify-between">
-          <div className="space-y-6">
-            <div>
-              <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-300/80">
-                Teamspace
-              </div>
-
-              <nav className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => setSidebarSection('overview')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                    sidebarSection === 'overview'
-                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-                  }`}
-                >
-                  <LayoutDashboard className="h-4 w-4 text-indigo-400" />
-                  Overview
-                </button>
-
-                {/* Chat Tree */}
-                <div className="pt-2">
-                  <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-300">
-                    <MessageSquare className="h-4 w-4 text-indigo-400" />
-                    Chat
-                  </div>
-                  <div className="ml-4 pl-3 border-l border-indigo-500/20 space-y-1 mt-1">
-                    <button
-                      type="button"
-                      onClick={() => setSidebarSection('chat-channels')}
-                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                        sidebarSection === 'chat-channels'
-                          ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/30'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <Hash className="h-3.5 w-3.5 text-indigo-400" />
-                      Channels
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSidebarSection('chat-voice')}
-                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                        sidebarSection === 'chat-voice'
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
-                      Voice
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarSection('planner');
-                    setActiveTab('planner');
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                    sidebarSection === 'planner'
-                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-                  }`}
-                >
-                  <CalendarDays className="h-4 w-4 text-indigo-400" />
-                  Planner
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarSection('notes');
-                    setActiveTab('notes');
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                    sidebarSection === 'notes'
-                      ? 'bg-indigo-500/20 text-white border border-indigo-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-                  }`}
-                >
-                  <FileText className="h-4 w-4 text-indigo-400" />
-                  Notes
-                </button>
-              </nav>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[#13162b] border border-indigo-500/15 p-3 text-[11px] text-slate-400">
-            <div className="font-semibold text-white truncate">{activeWorkspace?.name}</div>
-            <div className="mt-0.5">{members.length} teamspace members</div>
-          </div>
-        </aside>
-
-        {/* Main Content Area */}
-        <div className="flex-1 min-w-0 p-6 overflow-y-auto">
-          {/* Mobile Section Switcher */}
-          <div className="flex md:hidden flex-wrap gap-1.5 mb-4">
-            {(
-              [
-                ['overview', 'Overview'],
-                ['chat-channels', 'Channels'],
-                ['chat-voice', 'Voice'],
-                ['planner', 'Planner'],
-                ['notes', 'Notes'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setSidebarSection(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                  sidebarSection === key
-                    ? 'bg-indigo-500/20 border-indigo-500/40 text-white'
-                    : 'bg-[#13162b] border-indigo-500/15 text-slate-400'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-y-auto">
           {sidebarSection === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-[1300px] mx-auto items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-6xl mx-auto items-start">
         {/* Left Column: Invite Members + Teamspace Members */}
         <section className="lg:col-span-4 space-y-5">
           {/* Invite Members Card */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23205a] via-[#171738] to-[#111326] border border-indigo-500/25 p-5 shadow-xl shadow-indigo-950/30 space-y-4">
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <UserPlus className="h-4 w-4 text-indigo-300" />
+                <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                  <UserPlus className="h-4 w-4 text-indigo-400" />
                   Invite Members
                 </h2>
-                <p className="text-xs text-indigo-200/70 mt-1">
-                  Add your team members to this workspace
+                <p className="text-xs text-slate-400 mt-1">
+                  Add team members to collaborate on projects
                 </p>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-indigo-500/20 border border-indigo-400/25 flex items-center justify-center shrink-0">
-                <Users className="h-5 w-5 text-indigo-300" />
               </div>
             </div>
 
@@ -699,7 +592,7 @@ export default function TeamspacePage() {
                 <button
                   type="submit"
                   disabled={inviteMutation.isPending}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:opacity-95 disabled:opacity-50 transition"
+                  className="w-full min-h-[40px] flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {inviteMutation.isPending ? 'Sending...' : 'Send Invite'}
@@ -803,29 +696,23 @@ export default function TeamspacePage() {
 
         {/* Right Column: Teamspace Projects Hero + Tabs Panel */}
         <section className="lg:col-span-8 space-y-5">
-          {/* Teamspace Projects Gradient Banner */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#171a3e] via-[#26225a] to-[#46318f] border border-indigo-400/25 p-6 shadow-xl shadow-indigo-950/30 space-y-5">
-            {/* Decorative floating folder & sparkles */}
-            <div className="pointer-events-none absolute -bottom-4 right-6 opacity-25 flex items-end gap-2">
-              <Folder className="h-28 w-28 text-indigo-300 fill-indigo-400/40" />
-              <Sparkles className="h-8 w-8 text-violet-200 mb-6" />
-            </div>
-
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
+          {/* Teamspace Projects Card */}
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2.5">
-                  <FolderKanban className="h-5 w-5 text-indigo-300" />
+                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <FolderKanban className="h-5 w-5 text-indigo-400" />
                   Teamspace Projects
                 </h2>
-                <p className="text-xs text-indigo-100/75 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Projects, Kanban boards, notes, and planner are shared with all members in{' '}
-                  <span className="text-white font-semibold">{activeWorkspace?.name}</span>.
+                  <span className="text-slate-200 font-medium">{activeWorkspace?.name}</span>.
                 </p>
               </div>
 
               <button
                 onClick={() => setShowNewProject((v) => !v)}
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-900/40 transition"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Project
@@ -1461,6 +1348,5 @@ export default function TeamspacePage() {
           )}
         </div>
       </div>
-    </div>
   );
 }

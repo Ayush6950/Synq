@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, ExternalLink, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, ExternalLink, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import api from '../../src/lib/api';
+import { AlertBanner, Badge, Button } from '../../src/components/ui';
 
 type PlannerEvent = {
   id: string;
@@ -209,16 +209,39 @@ export default function PlannerPage() {
     onSuccess: () => { setMessage('Google Calendar disconnected.'); invalidatePlanner(); },
   });
   const syncGoogle = useMutation({
-    mutationFn: async () => (await api.post('/planner/google/sync', {
-      workspaceId: activeWorkspace!.id,
-      from: new Date(`${rangeFrom}T00:00:00.000Z`).toISOString(),
-      to: new Date(`${rangeTo}T00:00:00.000Z`).toISOString(),
-    })).data as { imported: number; exported: number; taskChanges: number },
+    mutationFn: async () => {
+      const startRes = await api.post('/planner/google/sync', {
+        workspaceId: activeWorkspace!.id,
+        from: new Date(`${rangeFrom}T00:00:00.000Z`).toISOString(),
+        to: new Date(`${rangeTo}T00:00:00.000Z`).toISOString(),
+      });
+      const { jobId } = startRes.data as { jobId?: string };
+      if (!jobId) {
+        return startRes.data as { imported: number; exported: number; taskChanges: number };
+      }
+      setMessage('Google sync queued in background...');
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const statusRes = await api.get(`/planner/google/sync/${jobId}`);
+        const job = statusRes.data.job as {
+          status: string;
+          result?: { imported: number; exported: number; taskChanges: number };
+          error?: string;
+        };
+        if (job.status === 'completed' && job.result) {
+          return job.result;
+        }
+        if (job.status === 'failed') {
+          throw new Error(job.error || 'Google Calendar sync failed.');
+        }
+      }
+      throw new Error('Google Calendar sync is still running in the background.');
+    },
     onSuccess: (result) => {
       setMessage(`Google sync complete: ${result.imported} events imported, ${result.exported} exported, ${result.taskChanges} board tasks updated.`);
       invalidatePlanner();
     },
-    onError: (error: any) => setErrorMessage(error?.response?.data?.error || 'Google Calendar sync failed.'),
+    onError: (error: any) => setErrorMessage(error?.response?.data?.error || error?.message || 'Google Calendar sync failed.'),
   });
 
   const openNewEvent = (day: string) => {
@@ -248,30 +271,75 @@ export default function PlannerPage() {
   if (!calendarReady || authLoading || !user) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">Loading Planner…</div>;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-5 py-4">
+    <div className="min-h-full bg-slate-950 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/60 px-4 sm:px-6 py-4">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Back to projects"><ArrowLeft className="h-4 w-4" /></Link>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300"><CalendarDays className="h-5 w-5" /></div>
-          <div><h1 className="text-lg font-semibold">Planner</h1><p className="text-xs text-slate-500">Personal events and {activeWorkspace?.name ?? 'workspace'} tasks</p></div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            <CalendarDays className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-semibold text-white">Planner</h1>
+              <Badge variant={googleConnected ? 'success' : 'neutral'}>
+                {googleConnected ? 'Google Calendar connected' : 'Local only'}
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-400">
+              Personal events and {activeWorkspace?.name ?? 'workspace'} board tasks
+            </p>
+          </div>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          {googleConnected ? <>
-            <button onClick={() => syncGoogle.mutate()} disabled={syncGoogle.isPending || !activeWorkspace} className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50">
-              {syncGoogle.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Sync Google
-            </button>
-            <button onClick={() => disconnectGoogle.mutate()} className="rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-white">Disconnect</button>
-          </> : <button onClick={() => connectGoogle.mutate()} disabled={connectGoogle.isPending} className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50">
-            {connectGoogle.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />} Connect Google Calendar
-          </button>}
-          <button onClick={() => openNewEvent(selectedDay)} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500"><Plus className="h-3.5 w-3.5" />New event</button>
+          {googleConnected ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => syncGoogle.mutate()}
+                isLoading={syncGoogle.isPending}
+                disabled={!activeWorkspace}
+              >
+                {!syncGoogle.isPending && <RefreshCw className="h-3.5 w-3.5" />}
+                Sync Google
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => disconnectGoogle.mutate()}
+              >
+                Disconnect
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => connectGoogle.mutate()}
+              isLoading={connectGoogle.isPending}
+            >
+              {!connectGoogle.isPending && <ExternalLink className="h-3.5 w-3.5" />}
+              Connect Google Calendar
+            </Button>
+          )}
+          <Button size="sm" onClick={() => openNewEvent(selectedDay)}>
+            <Plus className="h-3.5 w-3.5" />
+            New event
+          </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl p-4 md:p-6">
-        {(message || errorMessage) && <div className={`mb-4 flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${errorMessage ? 'border-rose-900/70 bg-rose-950/30 text-rose-200' : 'border-emerald-900/70 bg-emerald-950/30 text-emerald-200'}`}>
-          <span>{errorMessage || message}</span><button onClick={() => { setMessage(''); setErrorMessage(''); }} aria-label="Dismiss" className="ml-3 text-current/70 hover:text-current"><X className="h-4 w-4" /></button>
-        </div>}
+      <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-5">
+        {(message || errorMessage) && (
+          <AlertBanner
+            variant={errorMessage ? 'error' : 'success'}
+            message={errorMessage || message}
+            onDismiss={() => {
+              setMessage('');
+              setErrorMessage('');
+            }}
+          />
+        )}
 
         <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
@@ -284,23 +352,27 @@ export default function PlannerPage() {
             <div className="flex items-center gap-4 text-[11px] text-slate-400"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-indigo-400" />Personal</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-400" />Board task</span></div>
           </div>
 
-          <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-950/30 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <div key={day} className="py-2">{day}</div>)}
-          </div>
-          <div className="grid grid-cols-7">
-            {gridDays.map((day) => {
-              const key = localDateKey(day);
-              const dayItems = eventsByDay.get(key) ?? [];
-              const inMonth = day.getMonth() === month.getMonth();
-              const isSelected = key === selectedDay;
-              return <button key={key} onClick={() => setSelectedDay(key)} onDoubleClick={() => openNewEvent(key)} className={`group min-h-24 border-b border-r border-slate-800/70 p-1.5 text-left transition md:min-h-32 ${!inMonth ? 'bg-slate-950/30 text-slate-600' : 'text-slate-200'} ${isSelected ? 'bg-indigo-950/30 ring-1 ring-inset ring-indigo-500/60' : 'hover:bg-slate-800/40'}`}>
-                <div className="mb-1 flex items-center justify-between"><span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-indigo-600 font-semibold text-white' : ''}`}>{day.getDate()}</span>{inMonth && <span role="button" aria-label={`Add event on ${key}`} onClick={(event) => { event.stopPropagation(); openNewEvent(key); }} className="rounded p-0.5 text-slate-600 opacity-0 hover:bg-slate-700 hover:text-white group-hover:opacity-100"><Plus className="h-3 w-3" /></span>}</div>
-                <div className="space-y-1">
-                  {dayItems.slice(0, 3).map((item, index) => item.kind === 'event' ? <div key={`event-${item.value.id}-${key}-${index}`} onClick={(event) => { event.stopPropagation(); openEditEvent(item.value as PlannerEvent); }} className="truncate rounded border border-indigo-800/60 bg-indigo-950/40 px-1.5 py-1 text-[10px] text-indigo-200 hover:bg-indigo-900/50">{(item.value as PlannerEvent).title}</div> : <div key={`task-${item.value.id}-${key}-${index}`} onClick={(event) => { event.stopPropagation(); router.push(`/boards/${(item.value as PlannerTask).board.id}`); }} className={`truncate rounded border px-1.5 py-1 text-[10px] ${(item.value as PlannerTask).column.isDone ? 'border-emerald-900/60 bg-emerald-950/30 text-emerald-200' : priorityStyle[(item.value as PlannerTask).priority]}`} title={`${(item.value as PlannerTask).project.key}-${(item.value as PlannerTask).number} · ${(item.value as PlannerTask).board.name}`}>{(item.value as PlannerTask).project.key}-{(item.value as PlannerTask).number} {(item.value as PlannerTask).title}</div>)}
-                  {dayItems.length > 3 && <div className="px-1 text-[10px] text-slate-500">+{dayItems.length - 3} more</div>}
-                </div>
-              </button>;
-            })}
+          <div className="overflow-x-auto">
+            <div className="min-w-[640px]">
+              <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-950/30 text-center text-xs font-semibold uppercase tracking-wide text-slate-400">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <div key={day} className="py-2">{day}</div>)}
+              </div>
+              <div className="grid grid-cols-7">
+                {gridDays.map((day) => {
+                  const key = localDateKey(day);
+                  const dayItems = eventsByDay.get(key) ?? [];
+                  const inMonth = day.getMonth() === month.getMonth();
+                  const isSelected = key === selectedDay;
+                  return <button key={key} onClick={() => setSelectedDay(key)} onDoubleClick={() => openNewEvent(key)} className={`group min-h-24 border-b border-r border-slate-800/70 p-1.5 text-left transition md:min-h-32 ${!inMonth ? 'bg-slate-950/30 text-slate-600' : 'text-slate-200'} ${isSelected ? 'bg-indigo-950/30 ring-1 ring-inset ring-indigo-500/60' : 'hover:bg-slate-800/40'}`}>
+                    <div className="mb-1 flex items-center justify-between"><span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-indigo-600 font-semibold text-white' : ''}`}>{day.getDate()}</span>{inMonth && <span role="button" aria-label={`Add event on ${key}`} onClick={(event) => { event.stopPropagation(); openNewEvent(key); }} className="rounded p-0.5 text-slate-600 opacity-0 hover:bg-slate-700 hover:text-white group-hover:opacity-100"><Plus className="h-3 w-3" /></span>}</div>
+                    <div className="space-y-1">
+                      {dayItems.slice(0, 3).map((item, index) => item.kind === 'event' ? <div key={`event-${item.value.id}-${key}-${index}`} onClick={(event) => { event.stopPropagation(); openEditEvent(item.value as PlannerEvent); }} className="truncate rounded border border-indigo-800/60 bg-indigo-950/40 px-1.5 py-1 text-[11px] text-indigo-200 hover:bg-indigo-900/50">{(item.value as PlannerEvent).title}</div> : <div key={`task-${item.value.id}-${key}-${index}`} onClick={(event) => { event.stopPropagation(); router.push(`/boards/${(item.value as PlannerTask).board.id}`); }} className={`truncate rounded border px-1.5 py-1 text-[11px] ${(item.value as PlannerTask).column.isDone ? 'border-emerald-900/60 bg-emerald-950/30 text-emerald-200' : priorityStyle[(item.value as PlannerTask).priority]}`} title={`${(item.value as PlannerTask).project.key}-${(item.value as PlannerTask).number} · ${(item.value as PlannerTask).board.name}`}>{(item.value as PlannerTask).project.key}-{(item.value as PlannerTask).number} {(item.value as PlannerTask).title}</div>)}
+                      {dayItems.length > 3 && <div className="px-1 text-[11px] text-slate-400">+{dayItems.length - 3} more</div>}
+                    </div>
+                  </button>;
+                })}
+              </div>
+            </div>
           </div>
         </section>
 

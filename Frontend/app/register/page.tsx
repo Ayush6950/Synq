@@ -3,9 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
+import { ArrowRight } from 'lucide-react';
 import api from '../../src/lib/api';
 import { useAuth } from '../../src/context/AuthContext';
-import { ArrowRight } from 'lucide-react';
+import { AlertBanner, Button } from '../../src/components/ui';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -21,97 +23,118 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
 
-   ; try {
+    try {
       const res = await api.post('/auth/register', { name, email, password });
       const { accessToken, user } = res.data;
       login(accessToken, user);
       router.push('/dashboard');
     } catch (err: unknown) {
-      const responseError = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
-      setError(typeof responseError === 'string' ? responseError : 'Registration failed. Please try again.');
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.error || 'Registration failed. Please try again.');
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+      }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-8 shadow-2xl shadow-indigo-950/20">
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
         <div className="mb-6 text-center">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold text-xl mb-3 shadow-lg shadow-indigo-600/30">
+          <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
             S
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Create your Synq workspace</h1>
-          <p className="text-sm text-slate-400 mt-1">Get started with real-time project collaboration</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">
+            Create your workspace
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Get started with Synq for your team
+          </p>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/20 p-3 text-sm text-rose-400">
-            {error}
+          <div className="mb-5">
+            <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Full Name
+            <label
+              htmlFor="register-name"
+              className="mb-1.5 block text-xs font-medium text-slate-300"
+            >
+              Full name
             </label>
             <input
+              id="register-name"
               type="text"
+              autoComplete="name"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ayush Malviya"
-              className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
+              className="w-full min-h-[42px] rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Email Address
+            <label
+              htmlFor="register-email"
+              className="mb-1.5 block text-xs font-medium text-slate-300"
+            >
+              Email address
             </label>
             <input
+              id="register-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
-              className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
+              className="w-full min-h-[42px] rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Password (min. 6 characters)
+            <label
+              htmlFor="register-password"
+              className="mb-1.5 block text-xs font-medium text-slate-300"
+            >
+              Password (minimum 6 characters)
             </label>
             <input
+              id="register-password"
               type="password"
+              autoComplete="new-password"
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
+              placeholder="Create a password"
+              className="w-full min-h-[42px] rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 disabled:opacity-50 transition active:scale-[0.98]"
-          >
-            {loading ? 'Creating workspace...' : 'Get Started'}
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <Button type="submit" isLoading={loading} className="w-full mt-2">
+            {loading ? 'Creating workspace...' : 'Create account'}
+            {!loading && <ArrowRight className="h-4 w-4" />}
+          </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-400">
           Already have an account?{' '}
-          <Link href="/login" className="text-indigo-400 font-semibold hover:text-indigo-300">
+          <Link
+            href="/login"
+            className="font-medium text-indigo-400 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+          >
             Sign in
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

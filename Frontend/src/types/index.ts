@@ -56,6 +56,9 @@ export interface Column {
   position: string;
   wipLimit?: number | null;
   isDone: boolean;
+  totalTasks?: number;
+  hasMore?: boolean;
+  nextCursor?: string | null;
   tasks?: Task[];
 }
 
