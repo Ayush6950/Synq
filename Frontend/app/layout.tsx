@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import Providers from '../src/components/Providers';
@@ -17,7 +18,9 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased bg-slate-950 text-slate-100 min-h-screen">
         <Providers>
-          <AppShell>{children}</AppShell>
+          <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
         </Providers>
       </body>
     </html>

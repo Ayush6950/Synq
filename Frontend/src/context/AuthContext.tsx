@@ -31,10 +31,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      const res = await api.get('/auth/me');
+      const [res, wsRes] = await Promise.all([
+        api.get('/auth/me'),
+        api.get('/workspaces'),
+      ]);
       setUser(res.data.user);
 
-      const wsRes = await api.get('/workspaces');
       const wsList: Workspace[] = wsRes.data.workspaces || [];
       setWorkspaces(wsList);
 

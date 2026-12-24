@@ -1,6 +1,7 @@
 import express, { type Express, type Request, type Response } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { perfLogger } from './middleware/perfLogger.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import workspaceRoutes from './modules/workspaces/workspace.routes.js';
 import inviteRoutes from './modules/invites/invite.routes.js';
@@ -23,6 +24,7 @@ app.use(
 );
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
+app.use(perfLogger);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {

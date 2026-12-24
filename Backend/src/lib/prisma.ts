@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../Database/generated/prisma/client.js';
 import dotenv from 'dotenv';
+import { recordDbQueryDuration } from './perfContext.js';
 
 dotenv.config();
 
@@ -12,17 +13,29 @@ if (!connectionString) {
 
 const adapter = new PrismaPg({ connectionString });
 
-declare global {
-  // eslint-disable-next-line no-var
-  var prismaGlobal: PrismaClient | undefined;
+function createPrismaClient() {
+  const client = new PrismaClient({
+    adapter,
+    log: [
+      { emit: 'event', level: 'query' },
+      { emit: 'stdout', level: 'error' },
+      { emit: 'stdout', level: 'warn' },
+    ],
+  });
+
+  (client as any).$on('query', (e: { duration: number }) => {
+    recordDbQueryDuration(e.duration);
+  });
+
+  return client;
 }
 
-export const prisma =
-  globalThis.prismaGlobal ??
-  new PrismaClient({
-    adapter,
-    log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-  });
+declare global {
+  // eslint-disable-next-line no-var
+  var prismaGlobal: ReturnType<typeof createPrismaClient> | undefined;
+}
+
+export const prisma = globalThis.prismaGlobal ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') {
   globalThis.prismaGlobal = prisma;

@@ -151,60 +151,106 @@ export const createBoard = async (req: AuthenticatedRequest, res: Response): Pro
 
 /**
  * GET /boards/:id
- * Full snapshot: Board details, Columns, and Ordered Active Tasks with Assignees & Labels
+ * Optimized snapshot: reuses req.board loaded by requireBoardRole (no duplicate board read)
+ * and limits initial tasks per column (default 20) with cursor pagination metadata.
  */
 export const getBoardSnapshot = async (req: BoardRequest, res: Response): Promise<void> => {
   try {
-    const boardId = req.params.id as string;
+    const boardMeta = req.board;
+    if (!boardMeta || boardMeta.archivedAt) {
+      res.status(404).json({ error: 'Board not found' });
+      return;
+    }
 
-    const board = await prisma.board.findUnique({
-      where: { id: boardId },
-      include: {
-        project: {
-          select: { id: true, key: true, name: true },
-        },
-        columns: {
-          where: { archivedAt: null },
-          orderBy: { position: 'asc' },
-          include: {
-            tasks: {
-              where: { archivedAt: null },
-              orderBy: { position: 'asc' },
-              include: {
-                assignees: {
-                  include: {
-                    user: {
-                      select: { id: true, name: true, avatarUrl: true },
-                    },
+    const rawLimit = Number(req.query.taskLimit);
+    const taskLimit =
+      Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(Math.floor(rawLimit), 100) : 20;
+
+    const projectKey = boardMeta.project?.key;
+
+    const [rawColumns, members] = await Promise.all([
+      prisma.boardColumn.findMany({
+        where: { boardId: boardMeta.id, archivedAt: null },
+        orderBy: { position: 'asc' },
+        include: {
+          _count: {
+            select: {
+              tasks: { where: { archivedAt: null } },
+            },
+          },
+          tasks: {
+            where: { archivedAt: null },
+            orderBy: [{ position: 'asc' }, { id: 'asc' }],
+            take: taskLimit + 1,
+            select: {
+              id: true,
+              number: true,
+              title: true,
+              priority: true,
+              position: true,
+              columnId: true,
+              completedAt: true,
+              dueDate: true,
+              startDate: true,
+              version: true,
+              commentCount: true,
+              attachCount: true,
+              assignees: {
+                select: {
+                  user: {
+                    select: { id: true, name: true, avatarUrl: true },
                   },
                 },
-                labels: {
-                  include: { label: true },
-                },
-                _count: {
-                  select: { comments: true, attachments: true, subTasks: true },
+              },
+              labels: {
+                select: {
+                  label: {
+                    select: { id: true, name: true, color: true },
+                  },
                 },
               },
             },
           },
         },
-        members: {
-          include: {
-            user: {
-              select: { id: true, name: true, email: true, avatarUrl: true },
-            },
+      }),
+      prisma.boardMember.findMany({
+        where: { boardId: boardMeta.id },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
           },
         },
-      },
+      }),
+    ]);
+
+    const columns = rawColumns.map((col: any) => {
+      const hasMore = col.tasks.length > taskLimit;
+      const pageTasks = (hasMore ? col.tasks.slice(0, taskLimit) : col.tasks).map((t: any) => ({
+        ...t,
+        taskKey: projectKey ? `${projectKey}-${t.number}` : `#${t.number}`,
+      }));
+      const nextCursor = hasMore && pageTasks.length > 0 ? pageTasks[pageTasks.length - 1].id : null;
+
+      return {
+        id: col.id,
+        boardId: col.boardId,
+        name: col.name,
+        position: col.position,
+        wipLimit: col.wipLimit,
+        isDone: col.isDone,
+        totalTasks: col._count.tasks,
+        hasMore,
+        nextCursor,
+        tasks: pageTasks,
+      };
     });
 
-    if (!board || board.archivedAt) {
-      res.status(404).json({ error: 'Board not found' });
-      return;
-    }
-
     res.status(200).json({
-      board,
+      board: {
+        ...boardMeta,
+        columns,
+        members,
+      },
       myEffectiveRole: req.boardRole,
     });
   } catch (error) {

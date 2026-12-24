@@ -17,6 +17,16 @@ export interface BoardRequest extends AuthenticatedRequest {
     projectId: string;
     name: string;
     visibility: 'PRIVATE' | 'WORKSPACE';
+    position: string;
+    createdById: string | null;
+    archivedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    project?: {
+      id: string;
+      key: string;
+      name: string;
+    };
   };
   boardRole?: BoardRoleType;
 }
@@ -56,6 +66,9 @@ export const requireBoardRole = (minRole: BoardRoleType = 'VIEWER') => {
       const board = await prisma.board.findUnique({
         where: { id: boardId },
         include: {
+          project: {
+            select: { id: true, key: true, name: true },
+          },
           members: {
             where: { userId: req.user.userId },
           },
@@ -122,6 +135,12 @@ export const requireBoardRole = (minRole: BoardRoleType = 'VIEWER') => {
         projectId: board.projectId,
         name: board.name,
         visibility: board.visibility as 'PRIVATE' | 'WORKSPACE',
+        position: board.position,
+        createdById: board.createdById,
+        archivedAt: board.archivedAt,
+        createdAt: board.createdAt,
+        updatedAt: board.updatedAt,
+        project: board.project,
       };
       req.boardRole = effectiveRole;
 

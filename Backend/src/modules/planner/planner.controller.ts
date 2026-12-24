@@ -4,12 +4,15 @@ import prisma from '../../lib/prisma.js';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import {
   completeGoogleAuthorization,
-  deletePlannerEventFromGoogle,
   getGoogleAuthorizationUrl,
   revokeGoogleCalendar,
-  syncGoogleCalendar,
-  syncPlannerEventToGoogle,
 } from './googleCalendar.service.js';
+import {
+  enqueueDeleteGoogleEvent,
+  enqueueFullGoogleSync,
+  enqueuePushPlannerEvent,
+  getGoogleSyncJob,
+} from '../../workers/googleSyncQueue.js';
 
 type PlannerRequest = AuthenticatedRequest;
 
@@ -133,15 +136,8 @@ export const createPlannerEvent = async (req: PlannerRequest, res: Response): Pr
         allDay: Boolean(allDay),
       },
     });
-    let googleSyncPending = false;
-    try {
-      await syncPlannerEventToGoogle(req.user!.userId, event.id);
-    } catch (error) {
-      console.warn('Planner event saved locally; Google sync did not complete:', error);
-      googleSyncPending = true;
-    }
-    const savedEvent = await prisma.plannerEvent.findUnique({ where: { id: event.id } });
-    res.status(201).json({ event: savedEvent, googleSyncPending });
+    const syncJobId = enqueuePushPlannerEvent(req.user!.userId, event.id);
+    res.status(201).json({ event, googleSyncPending: true, syncJobId });
   } catch (error) {
     console.error('Error in createPlannerEvent:', error);
     res.status(500).json({ error: 'Unable to create planner event' });
@@ -174,15 +170,12 @@ export const updatePlannerEvent = async (req: PlannerRequest, res: Response): Pr
       res.status(400).json({ error: 'End must be after start' });
       return;
     }
-    await prisma.plannerEvent.update({ where: { id }, data: { ...data, lastSyncedAt: new Date(0) } });
-    let googleSyncPending = false;
-    try {
-      await syncPlannerEventToGoogle(req.user!.userId, id);
-    } catch (error) {
-      console.warn('Planner event updated locally; Google sync did not complete:', error);
-      googleSyncPending = true;
-    }
-    res.status(200).json({ event: await prisma.plannerEvent.findUnique({ where: { id } }), googleSyncPending });
+    const updated = await prisma.plannerEvent.update({
+      where: { id },
+      data: { ...data, lastSyncedAt: new Date(0) },
+    });
+    const syncJobId = enqueuePushPlannerEvent(req.user!.userId, id);
+    res.status(200).json({ event: updated, googleSyncPending: true, syncJobId });
   } catch (error) {
     console.error('Error in updatePlannerEvent:', error);
     res.status(500).json({ error: 'Unable to update planner event' });
@@ -197,9 +190,11 @@ export const deletePlannerEvent = async (req: PlannerRequest, res: Response): Pr
       res.status(404).json({ error: 'Planner event not found' });
       return;
     }
-    if (event.googleEventId) await deletePlannerEventFromGoogle(req.user!.userId, event.googleEventId);
     await prisma.plannerEvent.update({ where: { id }, data: { archivedAt: new Date() } });
-    res.status(200).json({ message: 'Planner event deleted' });
+    const syncJobId = event.googleEventId
+      ? enqueueDeleteGoogleEvent(req.user!.userId, event.googleEventId)
+      : null;
+    res.status(200).json({ message: 'Planner event deleted', syncJobId });
   } catch (error) {
     console.error('Error in deletePlannerEvent:', error);
     res.status(502).json({ error: 'Unable to delete the event from Google Calendar; it remains in Synq' });
@@ -307,10 +302,20 @@ export const syncPlannerWithGoogle = async (req: PlannerRequest, res: Response):
       res.status(403).json({ error: 'Forbidden' });
       return;
     }
-    const result = await syncGoogleCalendar(req.user!.userId, workspaceId, range.from, range.to);
-    res.status(200).json(result);
+    const jobId = enqueueFullGoogleSync(req.user!.userId, workspaceId, range.from, range.to);
+    res.status(202).json({ jobId, status: 'queued' });
   } catch (error) {
     console.error('Google Calendar sync failed:', error);
     res.status(502).json({ error: error instanceof Error ? error.message : 'Google Calendar sync failed' });
   }
+};
+
+export const getGoogleSyncJobStatus = async (req: PlannerRequest, res: Response): Promise<void> => {
+  const jobId = req.params.jobId as string;
+  const job = getGoogleSyncJob(jobId, req.user!.userId);
+  if (!job) {
+    res.status(404).json({ error: 'Sync job not found' });
+    return;
+  }
+  res.status(200).json({ job });
 };

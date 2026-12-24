@@ -9,6 +9,7 @@ import {
   getPlannerData,
   googleCalendarCallback,
   googleCalendarStatus,
+  getGoogleSyncJobStatus,
   syncPlannerWithGoogle,
   updatePlannerTaskSchedule,
   updatePlannerEvent,
@@ -28,6 +29,7 @@ router.patch('/tasks/:id/schedule', requireBoardRole('EDITOR'), updatePlannerTas
 router.get('/google/connect', connectGoogleCalendar);
 router.get('/google/status', googleCalendarStatus);
 router.post('/google/sync', syncPlannerWithGoogle);
+router.get('/google/sync/:jobId', getGoogleSyncJobStatus);
 router.post('/google/disconnect', disconnectGoogleCalendar);
 
 export default router;
